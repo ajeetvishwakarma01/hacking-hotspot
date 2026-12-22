@@ -1,6 +1,6 @@
 # Hacking Hotspot
 
-A native Android network-monitoring app built with Kotlin, Jetpack Compose, Material 3, and MVVM. Part 1 established the app shell, Part 2 added on-demand Wi-Fi scanning, and Part 3 adds hotspot scanning plus consent-oriented device-linking screens.
+A native Android network-monitoring app built with Kotlin, Jetpack Compose, Material 3, and MVVM. Parts 1–3 provide the app foundation, Wi-Fi/hotspot scanning, and consent-oriented device-linking screens. Part 4 adds a connected-device manager based on information Android actually exposes to this app.
 
 ## Features
 
@@ -20,6 +20,9 @@ A native Android network-monitoring app built with Kotlin, Jetpack Compose, Mate
 - Device Discovery, Connect by Mobile Number, Linked Devices, Remote Dashboard, and Remote Settings screens.
 - Mobile-number invitations open a user-reviewed SMS draft; numbers are not saved and a draft does not pair or authorize a device.
 - Device and remote screens explicitly show when no companion, consent, shared data, or backend is available.
+- Connected Devices Manager reports this phone's active network, validation state, local IP addresses, and interface through `ConnectivityManager`.
+- Locally saved device labels support rename, trusted-note marking, removal, search, and trusted-only filtering; these notes are not discovered or monitored devices.
+- Device details clearly show unknown category and unavailable IP/MAC/capabilities when Android has not supplied those values.
 
 ## Technology stack
 
@@ -38,14 +41,15 @@ app/src/main/
 ├── AndroidManifest.xml
 ├── java/com/ajeetvishwakarma/hackinghotspot/
 │   ├── MainActivity.kt
+│   ├── data/devices/AndroidDeviceManagerRepository.kt
 │   ├── data/network/NetworkStatusRepository.kt
-│   ├── domain/network/
+│   ├── domain/devices/ and domain/network/
 │   ├── ui/HackingHotspotApp.kt
 │   ├── ui/components/
 │   ├── ui/navigation/AppNavigation.kt
-│   ├── ui/screens/ (scanner, hotspot details, device and pairing screens)
+│   ├── ui/screens/ (scanner, hotspot details, device manager and pairing screens)
 │   ├── ui/theme/AppTheme.kt
-│   └── viewmodel/NetworkStatusViewModel.kt
+│   └── viewmodel/ (device manager, scanner, and network status)
 └── res/
 ```
 
@@ -62,11 +66,12 @@ app/src/main/
 - **Part 1 — Foundation:** app shell, dashboard, theme, system connection status, navigation, and feature placeholders.
 - **Part 2 — Wi-Fi Scanner:** implemented; real scans run only when the user requests them.
 - **Part 3 — Hotspot Scanner & Device Discovery:** hotspot scanning reuses Part 2; device-linking and remote screens are present, while service-backed pairing and remote data are not integrated.
+- **Part 4 — Connected Devices Manager:** local network status and private label management are implemented. Connected hotspot-client discovery and companion-backed device status are unavailable through the current public Android APIs/project integrations.
 - **Later parts:** device monitoring, speed testing, hotspot tools, and security features, subject to Android platform and privacy restrictions.
 
 ## Current development status
 
-Parts 1–3 are implemented. Wi-Fi and hotspot scans show only access points returned by Android. Peer discovery does not probe the local network or claim that nearby phones are discoverable. Device linking, companion approval, remote status sharing, and remote settings are UI-only until a companion app and authenticated backend exist; no fake linked devices or remote state are shown. Part 4 has not been started.
+Parts 1–4 are implemented to the extent supported by the existing app and public Android APIs. Wi-Fi and hotspot scans show only access points returned by Android. The manager reports only this phone's local network information; it does not probe peers or claim to know hotspot-client counts. User-created labels are stored locally and are always marked as unmonitored. Device linking, companion approval, remote status sharing, and remote settings remain UI-only until a companion app and authenticated backend exist. No fake connected or linked devices are shown. Part 5 has not been started.
 
 ## Wi-Fi scanner permissions and limitations
 
@@ -77,6 +82,10 @@ Parts 1–3 are implemented. Wi-Fi and hotspot scans show only access points ret
 - Android controls scan frequency and may throttle requests. Scans are user-triggered, never looped; when Android declines or does not update a scan, existing results are marked stale rather than presented as fresh.
 - SSID/BSSID fields may be hidden or redacted by Android or the device manufacturer. Signal/band/channel/security details are limited to what the OS exposes; unknown values are labelled rather than inferred.
 - The scanner requires Wi-Fi hardware and a compatible Android device (minimum API 26). Real-device behavior depends on Android version, system settings, permissions, and vendor firmware.
+- Public Android SDK APIs do not provide ordinary third-party apps a general list of clients connected to the phone's Wi-Fi hotspot or to arbitrary Wi-Fi routers. Tethering client APIs/permissions may be restricted to system or privileged apps and OEM implementations.
+- `ConnectivityManager` and `LinkProperties` expose the current app device's network and local addresses, not the identities or addresses of other network clients. No ARP-table parsing, subnet probing, or peer enumeration is used.
+- The connected network SSID is shown only when Android returns it and location permission/services allow access. No new runtime permission is requested by the device manager; without permission the name remains unavailable, and disabled Location services are identified separately.
+- Android does not expose a reliable device category, MAC address, first/last-seen history, or connected-client online/offline state to this app. Unknown/unavailable values are shown honestly.
 
 ## Device linking, companion and privacy limitations
 
@@ -86,3 +95,4 @@ Parts 1–3 are implemented. Wi-Fi and hotspot scans show only access points ret
 - No local-network peer probing, arbitrary device enumeration, MAC/IP collection, hidden tracking, remote commands, or fabricated device records are implemented.
 - Linked Devices and Remote Dashboard report no connection/shared state. Remote Settings controls are unavailable and send no commands. Any future settings action must execute on the companion device with its owner's approval; this app does not silently toggle Wi-Fi, mobile data, or hotspot.
 - Owners must be able to disconnect/revoke a future paired device. Revocation cannot operate until authenticated pairing and a service-backed device registry are implemented.
+- Saved device labels are local notes only. Marking one trusted does not authenticate, authorize, connect, block, or disconnect hardware. Removing a label only deletes that local note.

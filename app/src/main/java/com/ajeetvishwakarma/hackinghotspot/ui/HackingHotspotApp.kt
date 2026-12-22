@@ -28,17 +28,20 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.ajeetvishwakarma.hackinghotspot.ui.navigation.AppRoute
 import com.ajeetvishwakarma.hackinghotspot.ui.screens.ConnectByMobileNumberScreen
+import com.ajeetvishwakarma.hackinghotspot.ui.screens.ConnectedDevicesScreen
 import com.ajeetvishwakarma.hackinghotspot.ui.screens.DashboardScreen
 import com.ajeetvishwakarma.hackinghotspot.ui.screens.DeviceDiscoveryScreen
 import com.ajeetvishwakarma.hackinghotspot.ui.screens.FeaturePlaceholderScreen
 import com.ajeetvishwakarma.hackinghotspot.ui.screens.LinkedDevicesScreen
 import com.ajeetvishwakarma.hackinghotspot.ui.screens.RemoteDeviceDashboardScreen
 import com.ajeetvishwakarma.hackinghotspot.ui.screens.RemoteSettingsScreen
+import com.ajeetvishwakarma.hackinghotspot.ui.screens.SavedDeviceDetailsScreen
 import com.ajeetvishwakarma.hackinghotspot.ui.screens.SettingsScreen
 import com.ajeetvishwakarma.hackinghotspot.ui.screens.WifiNetworkDetailsScreen
 import com.ajeetvishwakarma.hackinghotspot.ui.screens.WifiScannerScreen
 import com.ajeetvishwakarma.hackinghotspot.ui.theme.ThemeMode
 import com.ajeetvishwakarma.hackinghotspot.viewmodel.NetworkStatusViewModel
+import com.ajeetvishwakarma.hackinghotspot.viewmodel.DeviceManagerViewModel
 import com.ajeetvishwakarma.hackinghotspot.viewmodel.WifiScannerViewModel
 
 private data class BottomDestination(
@@ -56,6 +59,8 @@ private val bottomDestinations = listOf(
 )
 
 private val deviceRoutes = setOf(
+    AppRoute.SAVED_DEVICE_DETAILS,
+    AppRoute.DEVICE_DISCOVERY,
     AppRoute.LINK_DEVICE,
     AppRoute.LINKED_DEVICES,
     AppRoute.REMOTE_DASHBOARD,
@@ -79,6 +84,10 @@ fun HackingHotspotApp(
     val wifiScannerViewModel: WifiScannerViewModel = viewModel(
         factory = WifiScannerViewModel.Factory(context.applicationContext),
     )
+    val deviceManagerViewModel: DeviceManagerViewModel = viewModel(
+        factory = DeviceManagerViewModel.Factory(context.applicationContext),
+    )
+    val deviceManagerState by deviceManagerViewModel.uiState.collectAsStateWithLifecycle()
     val wifiScannerState by wifiScannerViewModel.uiState.collectAsStateWithLifecycle()
     val selectedAccessPoint by wifiScannerViewModel.selectedAccessPoint.collectAsStateWithLifecycle()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -172,6 +181,46 @@ fun HackingHotspotApp(
                 )
             }
             composable(AppRoute.DEVICES) {
+                ConnectedDevicesScreen(
+                    uiState = deviceManagerState,
+                    onRefresh = deviceManagerViewModel::refresh,
+                    onAddLabel = deviceManagerViewModel::addLabel,
+                    onRenameLabel = deviceManagerViewModel::renameLabel,
+                    onSetTrusted = deviceManagerViewModel::setTrusted,
+                    onSearchChange = deviceManagerViewModel::updateSearch,
+                    onTrustedFilterChange = deviceManagerViewModel::setTrustedOnly,
+                    onRemoveLabel = deviceManagerViewModel::removeLabel,
+                    onOpenSavedLabel = { id ->
+                        deviceManagerViewModel.selectLabel(id)
+                        navController.navigate(AppRoute.SAVED_DEVICE_DETAILS)
+                    },
+                    onOpenDiscovery = { navController.navigate(AppRoute.DEVICE_DISCOVERY) },
+                )
+            }
+            composable(AppRoute.SAVED_DEVICE_DETAILS) {
+                SavedDeviceDetailsScreen(
+                    label = deviceManagerState.selectedLabel,
+                    localNetwork = deviceManagerState.localNetwork,
+                    errorMessage = deviceManagerState.errorMessage,
+                    onBack = { navController.popBackStack() },
+                    onRename = { label ->
+                        deviceManagerState.selectedLabel?.let { saved ->
+                            deviceManagerViewModel.renameLabel(saved.id, label)
+                        }
+                    },
+                    onSetTrusted = { trusted ->
+                        deviceManagerState.selectedLabel?.let { saved ->
+                            deviceManagerViewModel.setTrusted(saved.id, trusted)
+                        }
+                    },
+                    onRemove = {
+                        deviceManagerState.selectedLabel?.let { saved ->
+                            deviceManagerViewModel.removeLabel(saved.id)
+                        }
+                    },
+                )
+            }
+            composable(AppRoute.DEVICE_DISCOVERY) {
                 DeviceDiscoveryScreen(
                     onConnectByNumber = { navController.navigate(AppRoute.LINK_DEVICE) },
                     onLinkedDevices = { navController.navigate(AppRoute.LINKED_DEVICES) },
