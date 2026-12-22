@@ -70,7 +70,7 @@ fun FeaturePlaceholderScreen(
         }
         Spacer(Modifier.height(16.dp))
         Text(
-            text = "Part 1 prepares the app structure and navigation only.",
+            text = "This feature is planned for a later development phase.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

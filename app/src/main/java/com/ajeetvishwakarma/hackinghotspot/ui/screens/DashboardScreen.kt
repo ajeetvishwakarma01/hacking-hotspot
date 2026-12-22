@@ -53,10 +53,10 @@ private data class QuickAction(
 private val quickActionRows = listOf(
     listOf(
         QuickAction("Scan network", "Wi-Fi overview", Icons.Outlined.Wifi, AppRoute.SCANNER),
-        QuickAction("Devices", "Local discovery", Icons.Outlined.Devices, AppRoute.DEVICES),
+        QuickAction("Devices", "Approved links", Icons.Outlined.Devices, AppRoute.DEVICES),
     ),
     listOf(
-        QuickAction("Hotspot manager", "Tethering tools", Icons.Outlined.Router, AppRoute.HOTSPOT),
+        QuickAction("Hotspot scanner", "Nearby networks", Icons.Outlined.Router, AppRoute.HOTSPOT),
         QuickAction("Internet speed", "Connection test", Icons.Outlined.Speed, AppRoute.SPEED),
     ),
     listOf(

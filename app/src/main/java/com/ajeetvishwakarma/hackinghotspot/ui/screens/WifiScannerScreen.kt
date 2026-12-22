@@ -71,6 +71,7 @@ fun WifiScannerScreen(
     onNetworkSelected: (WifiAccessPoint) -> Unit,
     onPermissionDenied: () -> Unit,
     onEnvironmentRefresh: (Boolean) -> Unit,
+    title: String = "Wi-Fi Scanner",
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -157,7 +158,7 @@ fun WifiScannerScreen(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text(
-                    text = "Wi-Fi Scanner",
+                    text = title,
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold,
                 )

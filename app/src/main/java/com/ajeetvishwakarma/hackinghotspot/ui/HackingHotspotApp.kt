@@ -27,8 +27,13 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.ajeetvishwakarma.hackinghotspot.ui.navigation.AppRoute
+import com.ajeetvishwakarma.hackinghotspot.ui.screens.ConnectByMobileNumberScreen
 import com.ajeetvishwakarma.hackinghotspot.ui.screens.DashboardScreen
+import com.ajeetvishwakarma.hackinghotspot.ui.screens.DeviceDiscoveryScreen
 import com.ajeetvishwakarma.hackinghotspot.ui.screens.FeaturePlaceholderScreen
+import com.ajeetvishwakarma.hackinghotspot.ui.screens.LinkedDevicesScreen
+import com.ajeetvishwakarma.hackinghotspot.ui.screens.RemoteDeviceDashboardScreen
+import com.ajeetvishwakarma.hackinghotspot.ui.screens.RemoteSettingsScreen
 import com.ajeetvishwakarma.hackinghotspot.ui.screens.SettingsScreen
 import com.ajeetvishwakarma.hackinghotspot.ui.screens.WifiNetworkDetailsScreen
 import com.ajeetvishwakarma.hackinghotspot.ui.screens.WifiScannerScreen
@@ -48,6 +53,19 @@ private val bottomDestinations = listOf(
     BottomDestination(AppRoute.DEVICES, "Devices", Icons.Outlined.Devices),
     BottomDestination(AppRoute.SECURITY, "Security", Icons.Outlined.Security),
     BottomDestination(AppRoute.SETTINGS, "Settings", Icons.Outlined.Settings),
+)
+
+private val deviceRoutes = setOf(
+    AppRoute.LINK_DEVICE,
+    AppRoute.LINKED_DEVICES,
+    AppRoute.REMOTE_DASHBOARD,
+    AppRoute.REMOTE_SETTINGS,
+)
+
+private val scannerRoutes = setOf(
+    AppRoute.NETWORK_DETAILS,
+    AppRoute.HOTSPOT,
+    AppRoute.HOTSPOT_DETAILS,
 )
 
 @Composable
@@ -76,7 +94,10 @@ fun HackingHotspotApp(
                         it.route == destination.route
                     } == true || (
                         destination.route == AppRoute.SCANNER &&
-                            currentDestination?.route == AppRoute.NETWORK_DETAILS
+                            currentDestination?.route?.let { it in scannerRoutes } == true
+                        ) || (
+                        destination.route == AppRoute.DEVICES &&
+                            currentDestination?.route?.let { it in deviceRoutes } == true
                         )
                     NavigationBarItem(
                         selected = selected,
@@ -124,31 +145,57 @@ fun HackingHotspotApp(
                     onEnvironmentRefresh = wifiScannerViewModel::refreshEnvironment,
                 )
             }
+            composable(AppRoute.HOTSPOT) {
+                WifiScannerScreen(
+                    uiState = wifiScannerState,
+                    onScan = wifiScannerViewModel::scan,
+                    onNetworkSelected = { accessPoint ->
+                        wifiScannerViewModel.selectAccessPoint(accessPoint)
+                        navController.navigate(AppRoute.HOTSPOT_DETAILS)
+                    },
+                    onPermissionDenied = wifiScannerViewModel::setPermissionDenied,
+                    onEnvironmentRefresh = wifiScannerViewModel::refreshEnvironment,
+                    title = "Hotspot Scanner",
+                )
+            }
             composable(AppRoute.NETWORK_DETAILS) {
                 WifiNetworkDetailsScreen(
                     accessPoint = selectedAccessPoint,
                     onBack = { navController.popBackStack() },
                 )
             }
-            composable(AppRoute.DEVICES) {
-                FeaturePlaceholderScreen(
-                    title = "Connected devices",
-                    icon = Icons.Outlined.Devices,
-                    description = "Device discovery is not active in this version. No nearby devices are being reported.",
+            composable(AppRoute.HOTSPOT_DETAILS) {
+                WifiNetworkDetailsScreen(
+                    accessPoint = selectedAccessPoint,
+                    onBack = { navController.popBackStack() },
+                    title = "Hotspot details",
                 )
+            }
+            composable(AppRoute.DEVICES) {
+                DeviceDiscoveryScreen(
+                    onConnectByNumber = { navController.navigate(AppRoute.LINK_DEVICE) },
+                    onLinkedDevices = { navController.navigate(AppRoute.LINKED_DEVICES) },
+                    onRemoteDashboard = { navController.navigate(AppRoute.REMOTE_DASHBOARD) },
+                    onRemoteSettings = { navController.navigate(AppRoute.REMOTE_SETTINGS) },
+                )
+            }
+            composable(AppRoute.LINK_DEVICE) {
+                ConnectByMobileNumberScreen(onBack = { navController.popBackStack() })
+            }
+            composable(AppRoute.LINKED_DEVICES) {
+                LinkedDevicesScreen(onConnect = { navController.navigate(AppRoute.LINK_DEVICE) })
+            }
+            composable(AppRoute.REMOTE_DASHBOARD) {
+                RemoteDeviceDashboardScreen()
+            }
+            composable(AppRoute.REMOTE_SETTINGS) {
+                RemoteSettingsScreen()
             }
             composable(AppRoute.SECURITY) {
                 FeaturePlaceholderScreen(
                     title = "Security center",
                     icon = Icons.Outlined.Security,
                     description = "Security checks and recommendations are planned for a later phase.",
-                )
-            }
-            composable(AppRoute.HOTSPOT) {
-                FeaturePlaceholderScreen(
-                    title = "Hotspot manager",
-                    icon = Icons.Outlined.Wifi,
-                    description = "Hotspot controls are not available yet. Android restricts access to some tethering controls.",
                 )
             }
             composable(AppRoute.SPEED) {

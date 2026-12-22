@@ -8,5 +8,10 @@ object AppRoute {
     const val SECURITY = "security"
     const val SETTINGS = "settings"
     const val HOTSPOT = "hotspot"
+    const val HOTSPOT_DETAILS = "hotspot/details"
     const val SPEED = "speed"
+    const val LINK_DEVICE = "devices/link"
+    const val LINKED_DEVICES = "devices/linked"
+    const val REMOTE_DASHBOARD = "devices/remote-dashboard"
+    const val REMOTE_SETTINGS = "devices/remote-settings"
 }

@@ -30,6 +30,7 @@ import com.ajeetvishwakarma.hackinghotspot.ui.components.SignalStrengthIndicator
 fun WifiNetworkDetailsScreen(
     accessPoint: WifiAccessPoint?,
     onBack: () -> Unit,
+    title: String = "Network details",
 ) {
     Column(
         modifier = Modifier.fillMaxSize().padding(20.dp),
@@ -40,7 +41,7 @@ fun WifiNetworkDetailsScreen(
                 Icon(Icons.Outlined.ArrowBack, contentDescription = "Back to scanner")
             }
             Text(
-                text = "Network details",
+                text = title,
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
             )
@@ -80,7 +81,7 @@ fun WifiNetworkDetailsScreen(
                             fontWeight = FontWeight.Bold,
                         )
                         Text(
-                            text = "Nearby access point · no connection attempted",
+                            text = "Available in scan · no connection attempted",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -88,6 +89,8 @@ fun WifiNetworkDetailsScreen(
                 }
                 SignalStrengthIndicator(accessPoint)
                 DetailRow("BSSID", accessPoint.bssid ?: "Unavailable")
+                DetailRow("Connection status", "Not connected by this app")
+                DetailRow("Availability", "Reported by latest Android scan")
                 DetailRow("Signal", "${accessPoint.rssi} dBm")
                 DetailRow("Signal quality", "${accessPoint.signalPercent}% · ${accessPoint.signalQualityLabel}")
                 DetailRow("Frequency", "${accessPoint.frequencyMhz} MHz · ${accessPoint.band}")
