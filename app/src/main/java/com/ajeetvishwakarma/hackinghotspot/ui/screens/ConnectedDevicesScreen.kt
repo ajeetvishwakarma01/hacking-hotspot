@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -42,7 +43,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.ajeetvishwakarma.hackinghotspot.domain.devices.LocalNetworkSnapshot
+import com.ajeetvishwakarma.hackinghotspot.domain.devices.OwnDeviceInformation
 import com.ajeetvishwakarma.hackinghotspot.domain.devices.SavedDeviceLabel
+import com.ajeetvishwakarma.hackinghotspot.viewmodel.DeviceCategoryFilter
+import com.ajeetvishwakarma.hackinghotspot.viewmodel.DeviceStatusFilter
 import com.ajeetvishwakarma.hackinghotspot.viewmodel.DeviceManagerUiState
 import java.text.DateFormat
 import java.util.Date
@@ -56,8 +60,12 @@ fun ConnectedDevicesScreen(
     onSetTrusted: (String, Boolean) -> Unit,
     onSearchChange: (String) -> Unit,
     onTrustedFilterChange: (Boolean) -> Unit,
+    onCategoryFilterChange: (DeviceCategoryFilter) -> Unit,
+    onStatusFilterChange: (DeviceStatusFilter) -> Unit,
     onRemoveLabel: (String) -> Unit,
     onOpenSavedLabel: (String) -> Unit,
+    onOpenOwnDevice: () -> Unit,
+    onOpenLinkedDevices: () -> Unit,
     onOpenDiscovery: () -> Unit,
 ) {
     var showAddDialog by remember { mutableStateOf(false) }
@@ -121,12 +129,12 @@ fun ConnectedDevicesScreen(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Connected devices",
+                    text = "Device information center",
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold,
                 )
                 Text(
-                    text = "Your connection and local device notes",
+                    text = "Only verified information from this phone and your local notes",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -136,12 +144,19 @@ fun ConnectedDevicesScreen(
             }
         }
 
+        DeviceOverviewCard(uiState)
+
+        OwnDeviceSummaryCard(
+            device = uiState.ownDevice,
+            onClick = onOpenOwnDevice,
+        )
+
         LocalNetworkCard(
             snapshot = uiState.localNetwork,
             isRefreshing = uiState.isRefreshing,
         )
 
-        ClientVisibilityCard()
+        LinkedDeviceAvailabilityCard(onOpenLinkedDevices)
 
         Card(
             modifier = Modifier.fillMaxWidth(),
@@ -183,7 +198,7 @@ fun ConnectedDevicesScreen(
                     onValueChange = onSearchChange,
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    label = { Text("Search saved labels") },
+                    label = { Text("Search device name or local label") },
                     leadingIcon = {
                         Icon(Icons.Outlined.Search, contentDescription = null)
                     },
@@ -198,12 +213,55 @@ fun ConnectedDevicesScreen(
                     },
                 )
 
-                if (uiState.filteredLabels.isEmpty()) {
+                Text(
+                    text = "Category",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    DeviceCategoryFilter.entries.forEach { filter ->
+                        FilterChip(
+                            selected = uiState.categoryFilter == filter,
+                            onClick = { onCategoryFilterChange(filter) },
+                            label = { Text(filter.title) },
+                        )
+                    }
+                }
+
+                Text(
+                    text = "Connection status",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    DeviceStatusFilter.entries.forEach { filter ->
+                        FilterChip(
+                            selected = uiState.statusFilter == filter,
+                            onClick = { onStatusFilterChange(filter) },
+                            label = { Text(filter.title) },
+                        )
+                    }
+                }
+
+                if (uiState.showOwnDevice) {
+                    OwnDeviceDirectoryRow(
+                        device = uiState.ownDevice,
+                        onClick = onOpenOwnDevice,
+                    )
+                }
+
+                if (uiState.filteredLabels.isEmpty() && !uiState.showOwnDevice) {
                     Text(
                         text = if (uiState.savedLabels.isEmpty()) {
-                            "No local labels yet. Adding one creates a private note only; it does not discover, connect, or monitor a device."
+                            "No devices match this filter. Adding a local label creates a note only; it does not discover or monitor a device."
                         } else {
-                            "No saved labels match this search or filter."
+                            "No saved labels or visible device match this search or filter."
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -287,6 +345,7 @@ private fun LocalNetworkCard(
                         "Network name",
                         when {
                             !snapshot.isConnected -> "Not connected"
+                            snapshot.connectionType == "VPN" -> "Unavailable while VPN is active"
                             !snapshot.isWifi -> "Not connected over Wi-Fi"
                             snapshot.networkName != null -> snapshot.networkName
                             !snapshot.hasFineLocationPermission -> "Location permission needed"
@@ -324,38 +383,191 @@ private fun LocalNetworkCard(
 }
 
 @Composable
-private fun ClientVisibilityCard() {
+private fun DeviceOverviewCard(uiState: DeviceManagerUiState) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                text = "Device overview",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OverviewMetric(
+                    title = "Local labels",
+                    value = uiState.savedLabels.size.toString(),
+                    modifier = Modifier.weight(1f),
+                )
+                OverviewMetric(
+                    title = "Trusted labels",
+                    value = uiState.savedLabels.count(SavedDeviceLabel::trusted).toString(),
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OverviewMetric(
+                    title = "Online linked",
+                    value = "Unavailable",
+                    modifier = Modifier.weight(1f),
+                )
+                OverviewMetric(
+                    title = "Offline linked",
+                    value = "Unavailable",
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            Text(
+                text = "History records: ${uiState.localObservations.size} saved observations of this phone; not discovered devices.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun OverviewMetric(title: String, value: String, modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(title, style = MaterialTheme.typography.labelSmall)
+            Text(value, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+@Composable
+private fun OwnDeviceSummaryCard(
+    device: OwnDeviceInformation?,
+    onClick: () -> Unit,
+) {
+    Card(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+    ) {
+        Column(
+            modifier = Modifier.padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = "My Android device",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(
+                text = device?.model ?: "Model unavailable",
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                text = listOfNotNull(device?.manufacturer, device?.androidVersion?.let { "Android $it" })
+                    .ifEmpty { listOf("Device information unavailable") }
+                    .joinToString(" · "),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = device?.let {
+                    "${it.network.connectionType} · ${
+                        if (it.network.isConnected) "Connected" else "Disconnected"
+                    }"
+                } ?: "Reading device information…",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Text(
+                text = "View device details and locally saved history",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun OwnDeviceDirectoryRow(
+    device: OwnDeviceInformation?,
+    onClick: () -> Unit,
+) {
+    Card(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text = device?.deviceName ?: device?.model ?: "My Android device",
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(
+                text = device?.let {
+                    "Android device · ${if (it.network.isConnected) "Connected" else "Disconnected"}"
+                } ?: "Device information unavailable",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun LinkedDeviceAvailabilityCard(onOpenLinkedDevices: () -> Unit) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.62f),
     ) {
-        Row(
+        Column(
             modifier = Modifier.padding(15.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.Top,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Icon(
-                Icons.Outlined.Info,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.secondary,
-            )
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    text = "Connected clients: Not exposed",
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.Top,
+            ) {
+                Icon(
+                    Icons.Outlined.Info,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.secondary,
                 )
-                Text(
-                    text = "Online: Not available · Offline: Not tracked",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = "Public Android APIs do not expose this app's hotspot-client list. This does not mean the network has no clients. Previous authorized device states are unavailable because companion pairing is not integrated.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "Linked device details: Unavailable",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        text = "No authenticated companion service is connected.",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = "Android does not expose a general connected-client list to this app. No linked-device count or status is inferred; companion pairing and shared data are not integrated.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            TextButton(onClick = onOpenLinkedDevices) {
+                Text("Linked device settings")
             }
         }
     }

@@ -7,6 +7,7 @@ object AppRoute {
     const val DEVICES = "devices"
     const val SAVED_DEVICE_DETAILS = "devices/saved-details"
     const val DEVICE_DISCOVERY = "devices/discovery"
+    const val MY_DEVICE_DETAILS = "devices/my-device"
     const val SECURITY = "security"
     const val SETTINGS = "settings"
     const val HOTSPOT = "hotspot"

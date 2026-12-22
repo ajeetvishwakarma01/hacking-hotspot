@@ -33,22 +33,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.ajeetvishwakarma.hackinghotspot.domain.devices.LocalNetworkSnapshot
 import com.ajeetvishwakarma.hackinghotspot.domain.devices.SavedDeviceLabel
 
 @Composable
 fun SavedDeviceDetailsScreen(
     label: SavedDeviceLabel?,
-    localNetwork: LocalNetworkSnapshot?,
     errorMessage: String?,
     onBack: () -> Unit,
     onRename: (String) -> Unit,
+    onUpdateNote: (String) -> Unit,
     onSetTrusted: (Boolean) -> Unit,
     onRemove: () -> Unit,
 ) {
     var showRenameDialog by remember(label?.id) { mutableStateOf(false) }
     var showRemoveDialog by remember(label?.id) { mutableStateOf(false) }
     var newLabel by remember(label?.id, label?.label) { mutableStateOf(label?.label.orEmpty()) }
+    var note by remember(label?.id, label?.note) { mutableStateOf(label?.note.orEmpty()) }
 
     if (showRenameDialog) {
         AlertDialog(
@@ -155,13 +155,29 @@ fun SavedDeviceDetailsScreen(
                 DetailRow("Connection status", "Not monitored")
                 DetailRow("IP address", "Unavailable")
                 DetailRow("MAC address", "Unavailable")
-                DetailRow(
-                    "This phone's network",
-                    localNetwork?.networkName ?: "Unavailable from this saved label",
-                )
                 DetailRow("First detected", "Not recorded")
                 DetailRow("Last detected", "Not recorded")
                 DetailRow("Capabilities", "Unknown")
+                Text(
+                    text = "This is a user-created label, not a verified device record. Notes are stored locally only.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                androidx.compose.material3.OutlinedTextField(
+                    value = note,
+                    onValueChange = { note = it.take(500) },
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 2,
+                    maxLines = 5,
+                    label = { Text("Private note") },
+                )
+                OutlinedButton(
+                    onClick = { onUpdateNote(note) },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                ) {
+                    Text("Save note on this phone")
+                }
                 DetailRow(
                     "Saved locally",
                     java.text.DateFormat.getDateTimeInstance()

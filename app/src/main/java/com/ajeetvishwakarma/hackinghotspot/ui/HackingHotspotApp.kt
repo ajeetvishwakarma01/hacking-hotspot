@@ -33,6 +33,7 @@ import com.ajeetvishwakarma.hackinghotspot.ui.screens.DashboardScreen
 import com.ajeetvishwakarma.hackinghotspot.ui.screens.DeviceDiscoveryScreen
 import com.ajeetvishwakarma.hackinghotspot.ui.screens.FeaturePlaceholderScreen
 import com.ajeetvishwakarma.hackinghotspot.ui.screens.LinkedDevicesScreen
+import com.ajeetvishwakarma.hackinghotspot.ui.screens.MyDeviceDetailsScreen
 import com.ajeetvishwakarma.hackinghotspot.ui.screens.RemoteDeviceDashboardScreen
 import com.ajeetvishwakarma.hackinghotspot.ui.screens.RemoteSettingsScreen
 import com.ajeetvishwakarma.hackinghotspot.ui.screens.SavedDeviceDetailsScreen
@@ -61,6 +62,7 @@ private val bottomDestinations = listOf(
 private val deviceRoutes = setOf(
     AppRoute.SAVED_DEVICE_DETAILS,
     AppRoute.DEVICE_DISCOVERY,
+    AppRoute.MY_DEVICE_DETAILS,
     AppRoute.LINK_DEVICE,
     AppRoute.LINKED_DEVICES,
     AppRoute.REMOTE_DASHBOARD,
@@ -189,7 +191,11 @@ fun HackingHotspotApp(
                     onSetTrusted = deviceManagerViewModel::setTrusted,
                     onSearchChange = deviceManagerViewModel::updateSearch,
                     onTrustedFilterChange = deviceManagerViewModel::setTrustedOnly,
+                    onCategoryFilterChange = deviceManagerViewModel::setCategoryFilter,
+                    onStatusFilterChange = deviceManagerViewModel::setStatusFilter,
                     onRemoveLabel = deviceManagerViewModel::removeLabel,
+                    onOpenOwnDevice = { navController.navigate(AppRoute.MY_DEVICE_DETAILS) },
+                    onOpenLinkedDevices = { navController.navigate(AppRoute.LINKED_DEVICES) },
                     onOpenSavedLabel = { id ->
                         deviceManagerViewModel.selectLabel(id)
                         navController.navigate(AppRoute.SAVED_DEVICE_DETAILS)
@@ -197,15 +203,32 @@ fun HackingHotspotApp(
                     onOpenDiscovery = { navController.navigate(AppRoute.DEVICE_DISCOVERY) },
                 )
             }
+            composable(AppRoute.MY_DEVICE_DETAILS) {
+                MyDeviceDetailsScreen(
+                    device = deviceManagerState.ownDevice,
+                    observations = deviceManagerState.localObservations,
+                    isRefreshing = deviceManagerState.isRefreshing,
+                    errorMessage = deviceManagerState.errorMessage,
+                    onBack = { navController.popBackStack() },
+                    onRefresh = deviceManagerViewModel::refresh,
+                    onRecordObservation = deviceManagerViewModel::recordCurrentObservation,
+                    onRemoveObservation = deviceManagerViewModel::removeObservation,
+                    onOpenLinkedDevices = { navController.navigate(AppRoute.LINKED_DEVICES) },
+                )
+            }
             composable(AppRoute.SAVED_DEVICE_DETAILS) {
                 SavedDeviceDetailsScreen(
                     label = deviceManagerState.selectedLabel,
-                    localNetwork = deviceManagerState.localNetwork,
                     errorMessage = deviceManagerState.errorMessage,
                     onBack = { navController.popBackStack() },
                     onRename = { label ->
                         deviceManagerState.selectedLabel?.let { saved ->
                             deviceManagerViewModel.renameLabel(saved.id, label)
+                        }
+                    },
+                    onUpdateNote = { note ->
+                        deviceManagerState.selectedLabel?.let { saved ->
+                            deviceManagerViewModel.updateLabelNote(saved.id, note)
                         }
                     },
                     onSetTrusted = { trusted ->
