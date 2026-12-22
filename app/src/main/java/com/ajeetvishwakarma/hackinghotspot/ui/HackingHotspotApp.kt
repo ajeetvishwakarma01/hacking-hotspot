@@ -17,7 +17,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
@@ -28,8 +30,11 @@ import com.ajeetvishwakarma.hackinghotspot.ui.navigation.AppRoute
 import com.ajeetvishwakarma.hackinghotspot.ui.screens.DashboardScreen
 import com.ajeetvishwakarma.hackinghotspot.ui.screens.FeaturePlaceholderScreen
 import com.ajeetvishwakarma.hackinghotspot.ui.screens.SettingsScreen
+import com.ajeetvishwakarma.hackinghotspot.ui.screens.WifiNetworkDetailsScreen
+import com.ajeetvishwakarma.hackinghotspot.ui.screens.WifiScannerScreen
 import com.ajeetvishwakarma.hackinghotspot.ui.theme.ThemeMode
 import com.ajeetvishwakarma.hackinghotspot.viewmodel.NetworkStatusViewModel
+import com.ajeetvishwakarma.hackinghotspot.viewmodel.WifiScannerViewModel
 
 private data class BottomDestination(
     val route: String,
@@ -52,6 +57,12 @@ fun HackingHotspotApp(
     onThemeModeChange: (ThemeMode) -> Unit,
 ) {
     val navController = rememberNavController()
+    val context = LocalContext.current
+    val wifiScannerViewModel: WifiScannerViewModel = viewModel(
+        factory = WifiScannerViewModel.Factory(context.applicationContext),
+    )
+    val wifiScannerState by wifiScannerViewModel.uiState.collectAsStateWithLifecycle()
+    val selectedAccessPoint by wifiScannerViewModel.selectedAccessPoint.collectAsStateWithLifecycle()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val networkState by networkViewModel.uiState.collectAsStateWithLifecycle()
     val currentDestination = backStackEntry?.destination
@@ -63,7 +74,10 @@ fun HackingHotspotApp(
                 bottomDestinations.forEach { destination ->
                     val selected = currentDestination?.hierarchy?.any {
                         it.route == destination.route
-                    } == true
+                    } == true || (
+                        destination.route == AppRoute.SCANNER &&
+                            currentDestination?.route == AppRoute.NETWORK_DETAILS
+                        )
                     NavigationBarItem(
                         selected = selected,
                         onClick = {
@@ -99,10 +113,21 @@ fun HackingHotspotApp(
                 )
             }
             composable(AppRoute.SCANNER) {
-                FeaturePlaceholderScreen(
-                    title = "Network scanner",
-                    icon = Icons.Outlined.Wifi,
-                    description = "Wi-Fi scanning will be introduced in a later development phase.",
+                WifiScannerScreen(
+                    uiState = wifiScannerState,
+                    onScan = wifiScannerViewModel::scan,
+                    onNetworkSelected = { accessPoint ->
+                        wifiScannerViewModel.selectAccessPoint(accessPoint)
+                        navController.navigate(AppRoute.NETWORK_DETAILS)
+                    },
+                    onPermissionDenied = wifiScannerViewModel::setPermissionDenied,
+                    onEnvironmentRefresh = wifiScannerViewModel::refreshEnvironment,
+                )
+            }
+            composable(AppRoute.NETWORK_DETAILS) {
+                WifiNetworkDetailsScreen(
+                    accessPoint = selectedAccessPoint,
+                    onBack = { navController.popBackStack() },
                 )
             }
             composable(AppRoute.DEVICES) {
