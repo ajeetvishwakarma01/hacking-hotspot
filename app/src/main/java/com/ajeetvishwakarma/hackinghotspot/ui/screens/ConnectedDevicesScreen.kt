@@ -349,7 +349,7 @@ private fun LocalNetworkCard(
                         ssid != null -> ssid
                         !snapshot.hasFineLocationPermission -> "Location permission needed"
                         !snapshot.locationEnabled -> "Location services are off"
-                        else -> "Unavailable from Android",
+                        else -> "Unavailable from Android"
                     }
                     DeviceInfoRow(
                         "Network name",
