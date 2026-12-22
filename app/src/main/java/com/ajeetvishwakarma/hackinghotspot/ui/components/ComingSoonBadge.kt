@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 @Composable
 fun ComingSoonBadge(modifier: Modifier = Modifier) {
@@ -23,7 +24,7 @@ fun ComingSoonBadge(modifier: Modifier = Modifier) {
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.secondary,
             fontWeight = FontWeight.Bold,
-            letterSpacing = 0.7f,
+            letterSpacing = 0.7.sp,
         )
     }
 }

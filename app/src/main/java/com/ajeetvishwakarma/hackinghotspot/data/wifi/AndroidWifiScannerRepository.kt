@@ -111,7 +111,7 @@ class AndroidWifiScannerRepository(context: Context) : WifiScannerRepository {
             (WifiManager.calculateSignalLevel(rssi, 100) + 1).coerceIn(1, 100)
         } else {
             @Suppress("DEPRECATION")
-            (WifiManager.calculateSignalLevel(rssi) + 1) * 20
+            (WifiManager.calculateSignalLevel(rssi, 5) * 20).coerceIn(0, 100)
         }
         val visibleSsid = SSID?.takeUnless {
             it.isBlank() || it.equals("<unknown ssid>", ignoreCase = true)

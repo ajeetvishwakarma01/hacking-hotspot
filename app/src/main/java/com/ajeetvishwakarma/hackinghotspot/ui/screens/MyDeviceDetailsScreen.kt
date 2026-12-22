@@ -143,14 +143,18 @@ fun MyDeviceDetailsScreen(
                 )
                 DetailRow(
                     "Wi-Fi network",
-                    when {
-                        network == null -> "Unavailable"
-                        network.connectionType == "VPN" -> "Unavailable while VPN is active"
-                        !network.isWifi -> "Not connected over Wi-Fi"
-                        network.networkName != null -> network.networkName
-                        !network.hasFineLocationPermission -> "Location permission needed"
-                        !network.locationEnabled -> "Location services are off"
-                        else -> "Unavailable from Android",
+                    if (network == null) {
+                        "Unavailable"
+                    } else {
+                        val ssid = network.networkName
+                        when {
+                            network.connectionType == "VPN" -> "Unavailable while VPN is active"
+                            !network.isWifi -> "Not connected over Wi-Fi"
+                            ssid != null -> ssid
+                            !network.hasFineLocationPermission -> "Location permission needed"
+                            !network.locationEnabled -> "Location services are off"
+                            else -> "Unavailable from Android"
+                        }
                     },
                 )
                 DetailRow(

@@ -341,17 +341,19 @@ private fun LocalNetworkCard(
                 isRefreshing && snapshot == null -> Text("Reading Android network status…")
                 snapshot == null -> Text("Network information is unavailable.")
                 else -> {
+                    val ssid = snapshot.networkName
+                    val networkName = when {
+                        !snapshot.isConnected -> "Not connected"
+                        snapshot.connectionType == "VPN" -> "Unavailable while VPN is active"
+                        !snapshot.isWifi -> "Not connected over Wi-Fi"
+                        ssid != null -> ssid
+                        !snapshot.hasFineLocationPermission -> "Location permission needed"
+                        !snapshot.locationEnabled -> "Location services are off"
+                        else -> "Unavailable from Android",
+                    }
                     DeviceInfoRow(
                         "Network name",
-                        when {
-                            !snapshot.isConnected -> "Not connected"
-                            snapshot.connectionType == "VPN" -> "Unavailable while VPN is active"
-                            !snapshot.isWifi -> "Not connected over Wi-Fi"
-                            snapshot.networkName != null -> snapshot.networkName
-                            !snapshot.hasFineLocationPermission -> "Location permission needed"
-                            !snapshot.locationEnabled -> "Location services are off"
-                            else -> "Unavailable from Android",
-                        },
+                        networkName,
                     )
                     DeviceInfoRow(
                         "Connection",
